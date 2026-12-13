@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>여백 — 하루 정리 · 독서 · 말씀 일기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg-paper: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --border-warm: #E8E2D9;
+      --ink-main: #2B2623;
+      --ink-muted: #78716C;
+      --accent-bible: #3D6349;
+      --accent-bible-bg: #EEF4F0;
+      --accent-book: #A85D34;
+      --accent-book-bg: #F9F1EC;
+    }
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Inter", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif-quote {
+      font-family: "Noto Serif KR", "Batang", Georgia, serif;
+    }
+    .tab-active {
+      background-color: #2B2623;
+      color: #FAF8F5;
+    }
+    .card-shadow {
+      box-shadow: 0 2px 10px rgba(43, 38, 35, 0.04);
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: #2B2623;
+      box-shadow: 0 0 0 2px rgba(43, 38, 35, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- APP LOCK OVERLAY -->
+  <div id="appLockOverlay" class="fixed inset-0 z-50 bg-[#FAF8F5] flex items-center justify-center p-4">
+    <div class="bg-white border border-[#E8E2D9] rounded-2xl max-w-sm w-full p-6 sm:p-7 card-shadow space-y-5 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-[#2B2623] text-[#FAF8F5] flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h2 id="lockScreenTitle" class="text-lg font-bold tracking-tight">여백 잠금 해제</h2>
+        <p id="lockScreenSubtitle" class="text-xs text-[#78716C] mt-1">일기를 열려면 비밀번호를 입력해 주세요.</p>
+      </div>
+
+      <!-- Unlock Form -->
+      <form id="unlockForm" class="space-y-3 text-left">
+        <div>
+          <label for="unlockPasswordInput" class="block text-xs font-medium text-[#78716C] mb-1">비밀번호</label>
+          <input id="unlockPasswordInput" type="password" autocomplete="current-password" placeholder="비밀번호 입력" class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-2.5" />
+        </div>
+        <p id="unlockErrorMsg" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#2B2623] text-[#FAF8F5] text-sm font-medium hover:bg-[#3F3834] transition">
+          열기
+        </button>
+      </form>
+
+      <!-- First-time Setup Form -->
+      <form id="setupLockForm" class="space-y-3 text-left hidden">
+        <div>
+          <label for="setupPasswordInput" class="block text-xs font-medium text-[#78716C] mb-1">새 비밀번호 설정 (4자 이상)</label>
+          <input id="setupPasswordInput" type="password" autocomplete="new-password" placeholder="비밀번호 입력" class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-2.5" />
+        </div>
+        <div>
+          <label for="setupPasswordConfirmInput" class="block text-xs font-medium text-[#78716C] mb-1">비밀번호 확인</label>
+          <input id="setupPasswordConfirmInput" type="password" autocomplete="new-password" placeholder="한 번 더 입력" class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-2.5" />
+        </div>
+        <p id="setupErrorMsg" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#2B2623] text-[#FAF8F5] text-sm font-medium hover:bg-[#3F3834] transition">
+          비밀번호 설정하고 시작하기
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#E8E2D9]">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-[#2B2623] text-[#FAF8F5] flex items-center justify-center">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-none">여백</h1>
+          <p class="text-[11px] text-[#78716C] mt-0.5 hidden sm:block">하루 정리 · 독서 · 말씀 노트</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-[#EFEBE4] p-1 rounded-xl" aria-label="주 메뉴">
+        <button data-tab="today" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+          <span>오늘</span>
+        </button>
+        <button data-tab="archive" class="nav-btn text-[#57534E] hover:text-[#2B2623] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+          <span>기록</span>
+        </button>
+        <button data-tab="library" class="nav-btn text-[#57534E] hover:text-[#2B2623] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+          <span>서재·말씀</span>
+        </button>
+        <button id="lockAppNowBtn" title="앱 잠그기" class="px-2.5 py-1.5 rounded-lg text-[#57534E] hover:text-[#2B2623] hover:bg-white/60 transition hidden items-center">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="openBackupBtn" title="클라우드 동기화 및 백업" class="px-2.5 py-1.5 rounded-lg text-[#57534E] hover:text-[#2B2623] hover:bg-white/60 transition flex items-center gap-1"><span id="headerSyncDot" class="w-2 h-2 rounded-full bg-stone-300 hidden"></span>
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 pb-20">
+
+    <!-- VIEW 1: TODAY / WRITE -->
+    <section id="view-today" class="space-y-5">
+      <!-- Date Bar -->
+      <div class="bg-white border border-[#E8E2D9] rounded-2xl p-4 card-shadow flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="prevDayBtn" class="p-2 rounded-lg border border-[#E8E2D9] hover:bg-[#FAF8F5] transition" title="이전 날짜">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-center gap-2">
+            <input type="date" id="activeDateInput" class="text-sm font-semibold bg-[#FAF8F5] border border-[#E8E2D9] rounded-lg px-3 py-1.5" />
+            <span id="activeWeekdayLabel" class="text-xs text-[#78716C] font-medium"></span>
+          </div>
+          <button id="nextDayBtn" class="p-2 rounded-lg border border-[#E8E2D9] hover:bg-[#FAF8F5] transition" title="다음 날짜">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="goTodayBtn" class="text-xs px-3 py-1.5 rounded-lg border border-[#E8E2D9] hover:bg-[#FAF8F5] font-medium transition">오늘로</button>
+          <span id="saveStatusBadge" class="text-xs text-[#3D6349] bg-[#EEF4F0] px-2.5 py-1 rounded-full font-medium hidden">저장됨</span>
+        </div>
+      </div>
+
+      <!-- Daily Reflection Card -->
+      <div class="bg-white border border-[#E8E2D9] rounded-2xl p-5 sm:p-6 card-shadow space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="sun" class="w-4 h-4 text-[#A85D34]"></i>
+            <span>하루 정리</span>
+          </h2>
+          <!-- Mood Selector -->
+          <div class="flex flex-wrap items-center gap-1.5" id="moodSelector" role="group" aria-label="오늘의 기분">
+            <button type="button" data-mood="평온" class="mood-btn text-xs px-2.5 py-1 rounded-full border border-[#E8E2D9] hover:bg-[#FAF8F5] transition">🌿 평온</button>
+            <button type="button" data-mood="감사" class="mood-btn text-xs px-2.5 py-1 rounded-full border border-[#E8E2D9] hover:bg-[#FAF8F5] transition">🙏 감사</button>
+            <button type="button" data-mood="기쁨" class="mood-btn text-xs px-2.5 py-1 rounded-full border border-[#E8E2D9] hover:bg-[#FAF8F5] transition">☀️ 기쁨</button>
+            <button type="button" data-mood="피곤" class="mood-btn text-xs px-2.5 py-1 rounded-full border border-[#E8E2D9] hover:bg-[#FAF8F5] transition">🌙 피곤</button>
+            <button type="button" data-mood="고민" class="mood-btn text-xs px-2.5 py-1 rounded-full border border-[#E8E2D9] hover:bg-[#FAF8F5] transition">💭 고민</button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="entrySummary" class="block text-xs font-medium text-[#78716C] mb-1">오늘의 한 줄</label>
+            <input id="entrySummary" type="text" placeholder="오늘 하루를 한 문장으로 요약한다면?" class="w-full text-sm sm:text-base font-medium bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-2.5" />
+          </div>
+          <div>
+            <label for="entryBody" class="block text-xs font-medium text-[#78716C] mb-1">하루 회고 및 감사</label>
+            <textarea id="entryBody" rows="5" placeholder="오늘 있었던 일, 감사했던 순간, 마음을 스친 생각들을 편하게 적어보세요." class="w-full text-sm leading-relaxed bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-3 resize-y"></textarea>
+          </div>
+          <div>
+            <label for="entryTags" class="block text-xs font-medium text-[#78716C] mb-1">태그 (쉼표로 구분)</label>
+            <input id="entryTags" type="text" placeholder="예: 감사, 산책, 저녁묵상" class="w-full text-xs sm:text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3.5 py-2" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[#F2EDE6]">
+          <button id="deleteEntryBtn" type="button" class="text-xs text-[#78716C] hover:text-red-600 transition hidden">이 날짜 기록 삭제</button>
+          <button id="saveEntryBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-[#2B2623] text-[#FAF8F5] text-sm font-medium hover:bg-[#3F3834] transition flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>일기 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Attached Quotes & Bible Verses for this Date -->
+      <div class="bg-white border border-[#E8E2D9] rounded-2xl p-5 sm:p-6 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-[#3D6349]"></i>
+              <span>오늘의 책 · 성경 구절 메모</span>
+            </h2>
+            <p class="text-xs text-[#78716C] mt-0.5">이 날 마음에 남은 문장이나 말씀을 함께 남겨두세요.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="addBibleNoteBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#EEF4F0] text-[#3D6349] hover:bg-[#E1ECE5] transition flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>성경 구절</span>
+            </button>
+            <button type="button" id="addBookNoteBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F9F1EC] text-[#A85D34] hover:bg-[#F3E5DC] transition flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>책 메모</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="todayNotesList" class="space-y-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ARCHIVE / PAST ENTRIES -->
+    <section id="view-archive" class="hidden space-y-4">
+      <div class="bg-white border border-[#E8E2D9] rounded-2xl p-4 card-shadow flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="archiveSearchInput" type="text" placeholder="일기 내용, 한 줄 요약, 태그 검색..." class="w-full pl-10 pr-3.5 py-2 text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl" />
+        </div>
+        <select id="archiveMoodFilter" class="text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2">
+          <option value="all">모든 기분</option>
+          <option value="평온">🌿 평온</option>
+          <option value="감사">🙏 감사</option>
+          <option value="기쁨">☀️ 기쁨</option>
+          <option value="피곤">🌙 피곤</option>
+          <option value="고민">💭 고민</option>
+        </select>
+      </div>
+
+      <div id="archiveStatsBar" class="grid grid-cols-3 gap-3">
+        <div class="bg-white border border-[#E8E2D9] rounded-xl p-3.5 text-center">
+          <div id="statTotalEntries" class="text-lg font-bold">0</div>
+          <div class="text-[11px] text-[#78716C]">총 일기</div>
+        </div>
+        <div class="bg-white border border-[#E8E2D9] rounded-xl p-3.5 text-center">
+          <div id="statTotalBible" class="text-lg font-bold text-[#3D6349]">0</div>
+          <div class="text-[11px] text-[#78716C]">성경 구절</div>
+        </div>
+        <div class="bg-white border border-[#E8E2D9] rounded-xl p-3.5 text-center">
+          <div id="statTotalBooks" class="text-lg font-bold text-[#A85D34]">0</div>
+          <div class="text-[11px] text-[#78716C]">책 메모</div>
+        </div>
+      </div>
+
+      <div id="archiveList" class="space-y-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: LIBRARY (QUOTES & VERSES) -->
+    <section id="view-library" class="hidden space-y-4">
+      <div class="bg-white border border-[#E8E2D9] rounded-2xl p-4 card-shadow space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-[#EFEBE4] p-1 rounded-xl">
+            <button data-libfilter="all" class="lib-filter-btn tab-active px-3 py-1.5 rounded-lg text-xs font-medium transition">전체</button>
+            <button data-libfilter="bible" class="lib-filter-btn text-[#57534E] px-3 py-1.5 rounded-lg text-xs font-medium transition">성경 구절</button>
+            <button data-libfilter="book" class="lib-filter-btn text-[#57534E] px-3 py-1.5 rounded-lg text-xs font-medium transition">읽은 책</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="libAddBibleBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#EEF4F0] text-[#3D6349] hover:bg-[#E1ECE5] transition">+ 성경 구절</button>
+            <button type="button" id="libAddBookBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F9F1EC] text-[#A85D34] hover:bg-[#F3E5DC] transition">+ 책 메모</button>
+          </div>
+        </div>
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-[#78716C] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="librarySearchInput" type="text" placeholder="책 제목, 성경 장절, 구절 본문, 묵상 내용 검색..." class="w-full pl-10 pr-3.5 py-2 text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl" />
+        </div>
+      </div>
+
+      <div id="libraryList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD / EDIT NOTE (BIBLE OR BOOK) -->
+  <div id="noteModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white border border-[#E8E2D9] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="noteModalTitle" class="text-base font-bold">메모 추가</h3>
+        <button id="closeNoteModalBtn" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#78716C]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="noteForm" class="space-y-3.5">
+        <input type="hidden" id="noteEditId" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="typeBibleBtn" class="py-2 rounded-xl text-xs font-semibold border transition">성경 구절</button>
+          <button type="button" id="typeBookBtn" class="py-2 rounded-xl text-xs font-semibold border transition">읽은 책</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="noteSourceLabel" for="noteSource" class="block text-xs font-medium text-[#78716C] mb-1">성경 위치 (장:절)</label>
+            <input id="noteSource" type="text" required placeholder="예: 시편 23:1-3" class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label id="noteSubLabel" for="noteSub" class="block text-xs font-medium text-[#78716C] mb-1">번역본 / 구분</label>
+            <input id="noteSub" type="text" placeholder="예: 개역개정 / 새번역" class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label for="noteDate" class="block text-xs font-medium text-[#78716C] mb-1">기록 날짜</label>
+          <input id="noteDate" type="date" required class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2" />
+        </div>
+
+        <div>
+          <label id="noteQuoteLabel" for="noteQuote" class="block text-xs font-medium text-[#78716C] mb-1">구절 / 인상 깊은 문장</label>
+          <textarea id="noteQuote" rows="3" required placeholder="기억하고 싶은 말씀이나 책의 문장을 그대로 적어보세요." class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2.5 resize-y"></textarea>
+        </div>
+
+        <div>
+          <label for="noteReflection" class="block text-xs font-medium text-[#78716C] mb-1">내 생각 · 묵상 · 적용</label>
+          <textarea id="noteReflection" rows="3" placeholder="이 구절을 통해 느낀 점이나 오늘 삶에 적용할 점을 남겨보세요." class="w-full text-sm bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl px-3 py-2.5 resize-y"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelNoteBtn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-[#E8E2D9] hover:bg-[#FAF8F5]">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#2B2623] text-[#FAF8F5] hover:bg-[#3F3834]">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BACKUP & DATA MANAGEMENT -->
+  <div id="backupModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white border border-[#E8E2D9] rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">구글 드라이브 동기화 · 백업</h3>
+        <button id="closeBackupModalBtn" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#78716C]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Supabase Realtime Sync Box -->
+      <div class="bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-[#2B2623]"></i>
+            <span class="text-xs font-bold">Supabase 실시간 동기화</span>
+          </div>
+          <span id="supaStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#EFEBE4] text-[#57534E]">연결 안 됨</span>
+        </div>
+
+        <div id="supaConfigFields" class="space-y-2">
+          <div>
+            <label for="supaUrlInput" class="block text-[11px] font-medium text-[#78716C] mb-1">Supabase Project URL</label>
+            <input id="supaUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="w-full text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label for="supaKeyInput" class="block text-[11px] font-medium text-[#78716C] mb-1">Supabase Anon Key</label>
+            <input id="supaKeyInput" type="password" placeholder="eyJhbGciOi..." class="w-full text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+          </div>
+        </div>
+
+        <div id="supaAuthForm" class="space-y-2 pt-1 border-t border-[#E8E2D9]">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="supaEmailInput" type="email" placeholder="이메일" class="w-full text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+            <input id="supaPasswordInput" type="password" placeholder="비밀번호 (6자 이상)" class="w-full text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="supaSignInBtn" type="button" class="py-2 px-3 rounded-lg bg-[#2B2623] text-[#FAF8F5] hover:bg-[#3F3834] text-xs font-medium transition">로그인</button>
+            <button id="supaSignUpBtn" type="button" class="py-2 px-3 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE6] text-xs font-medium transition">회원가입</button>
+          </div>
+        </div>
+
+        <div id="supaConnectedPanel" class="hidden space-y-2 pt-1 border-t border-[#E8E2D9]">
+          <div class="flex items-center justify-between text-xs">
+            <span id="supaUserEmail" class="font-medium text-[#2B2623] truncate"></span>
+            <button id="supaSignOutBtn" type="button" class="text-[11px] text-[#78716C] hover:text-red-600 underline shrink-0">로그아웃</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="supaPushAllBtn" type="button" class="py-2 px-3 rounded-lg bg-[#2B2623] text-[#FAF8F5] hover:bg-[#3F3834] text-xs font-medium transition">클라우드에 전체 올리기</button>
+            <button id="supaPullAllBtn" type="button" class="py-2 px-3 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE6] text-xs font-medium transition">클라우드에서 새로고침</button>
+          </div>
+        </div>
+        <p id="supaSyncNote" class="text-[11px] text-[#78716C] leading-snug">
+          로그인하면 모든 기기에서 일기와 메모가 실시간으로 동기화됩니다.
+        </p>
+      </div>
+
+      <!-- Google Drive Sync Box -->
+      <div class="bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="cloud" class="w-4 h-4 text-[#3D6349]"></i>
+            <span class="text-xs font-bold">Google Drive 동기화</span>
+          </div>
+          <span id="gdriveStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#EFEBE4] text-[#57534E]">연결 안 됨</span>
+        </div>
+
+        <div>
+          <label for="googleClientIdInput" class="block text-[11px] font-medium text-[#78716C] mb-1">Google OAuth 클라이언트 ID</label>
+          <input id="googleClientIdInput" type="text" placeholder="예: 1234567890-xxxx.apps.googleusercontent.com" class="w-full text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <button id="gdriveSignInBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE6] text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            <span>Google 계정 연결하기</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="gdriveSaveBtn" type="button" class="py-2 px-3 rounded-lg bg-[#3D6349] text-white hover:bg-[#32523C] text-xs font-medium transition flex items-center justify-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              <span>드라이브 저장</span>
+            </button>
+            <button id="gdriveLoadBtn" type="button" class="py-2 px-3 rounded-lg border border-[#3D6349] text-[#3D6349] bg-[#EEF4F0] hover:bg-[#E1ECE5] text-xs font-medium transition flex items-center justify-center gap-1.5">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>드라이브 불러오기</span>
+            </button>
+          </div>
+        </div>
+        <p id="gdriveSyncNote" class="text-[11px] text-[#78716C] leading-snug">
+          내 구글 드라이브의 앱 전용 비공개 공간(appDataFolder)에 저장됩니다.
+        </p>
+      </div>
+
+      <p class="text-xs text-[#78716C] leading-relaxed">
+        로컬 파일로 직접 백업하거나 복원할 수도 있습니다.
+      </p>
+      <div class="space-y-2.5">
+        <button id="exportJsonBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#2B2623] text-[#FAF8F5] text-sm font-medium hover:bg-[#3F3834] transition flex items-center justify-center gap-2">
+          <i data-lucide="file-json" class="w-4 h-4"></i>
+          <span>JSON 백업 파일 내보내기</span>
+        </button>
+        <button id="exportMdBtn" class="w-full py-2.5 px-4 rounded-xl border border-[#E8E2D9] hover:bg-[#FAF8F5] text-sm font-medium transition flex items-center justify-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>마크다운(.md) 문서로 내보내기</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl border border-[#E8E2D9] hover:bg-[#FAF8F5] text-sm font-medium transition flex items-center justify-center gap-2 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>JSON 백업 불러오기</span>
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+        </label>
+      </div>
+      <!-- App Lock Settings -->
+      <div class="bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#2B2623]"></i>
+            <span class="text-xs font-bold">앱 실행 비밀번호 관리</span>
+          </div>
+          <span id="lockManageBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#EEF4F0] text-[#3D6349]">설정됨</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="changeLockPasswordInput" type="password" placeholder="새 비밀번호 (4자 이상)" class="flex-1 text-xs bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5" />
+          <button id="saveNewLockPasswordBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#2B2623] text-[#FAF8F5] text-xs font-medium hover:bg-[#3F3834] transition shrink-0">변경</button>
+        </div>
+        <button id="disableLockBtn" type="button" class="text-[11px] text-[#78716C] hover:text-red-600 underline">비밀번호 잠금 끄기</button>
+      </div>
+
+      <div class="pt-3 border-t border-[#E8E2D9] flex items-center justify-between">
+        <button id="restoreSampleBtn" class="text-xs text-[#78716C] hover:text-[#2B2623] underline">샘플 데이터 다시 채우기</button>
+        <button id="askClearAllBtn" class="text-xs text-red-600 hover:underline">전체 초기화</button>
+      </div>
+      <div id="confirmClearBox" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 space-y-2">
+        <p class="text-xs text-red-800 font-medium">정말 모든 일기와 메모를 삭제할까요? 되돌릴 수 없습니다.</p>
+        <div class="flex justify-end gap-2">
+          <button id="cancelClearBtn" class="text-xs px-3 py-1 rounded-lg bg-white border border-red-200">취소</button>
+          <button id="confirmClearBtn" class="text-xs px-3 py-1 rounded-lg bg-red-600 text-white font-medium">삭제</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#2B2623] text-[#FAF8F5] text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'yeobaek_diary_v1';
+
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function getWeekdayKo(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      return days[new Date(y, m - 1, d).getDay()];
+    }
+
+    function createSampleData() {
+      const today = getLocalTodayStr();
+      const yesterday = shiftDateStr(today, -1);
+      const threeDaysAgo = shiftDateStr(today, -3);
+      return {
+        entries: [
+          {
+            id: 'e-' + yesterday,
+            date: yesterday,
+            mood: '감사',
+            summary: '조용한 저녁 산책과 감사했던 대화',
+            body: '바쁜 업무를 마치고 저녁에 천변을 걸었다. 찬 바람이 불었지만 머리가 맑아졌다. 오랜만에 가족과 긴 통화를 하며 서로의 안부를 물은 것이 오늘 가장 큰 감사다.',
+            tags: ['감사', '산책', '가족']
+          },
+          {
+            id: 'e-' + threeDaysAgo,
+            date: threeDaysAgo,
+            mood: '평온',
+            summary: '조급함을 내려놓고 한 걸음씩',
+            body: '해야 할 일 목록이 길어질수록 마음이 조급해진다. 당장 오늘 내가 할 수 있는 작은 몫에만 집중하기로 마음먹었다.',
+            tags: ['묵상', '독서']
+          }
+        ],
+        notes: [
+          {
+            id: 'n-sample-1',
+            type: 'bible',
+            date: yesterday,
+            source: '빌립보서 4:6-7',
+            sub: '개역개정',
+            quote: '아무 것도 염려하지 말고 다만 모든 일에 기도와 간구로, 너희 구할 것을 감사함으로 하나님께 아뢰라 그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라',
+            reflection: '염려를 기도로 바꾸고 감사를 먼저 고백할 때 평강이 찾아온다는 약속을 붙잡는다.'
+          },
+          {
+            id: 'n-sample-2',
+            type: 'book',
+            date: threeDaysAgo,
+            source: '아주 작은 습관의 힘',
+            sub: '제임스 클리어 · p.48',
+            quote: '당신이 얻는 결과는 당신이 세운 습관들의 지연된 측정치다.',
+            reflection: '오늘 하루의 기록도 당장 거창해 보이지 않지만, 1년이 모이면 내 삶의 궤적이 될 것이다.'
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.notes)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const sample = createSampleData();
+      saveState(sample);
+      return sample;
+    }
+
+    function saveState(nextState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let activeTab = 'today';
+    let activeDate = getLocalTodayStr();
+    let selectedMood = '평온';
+    let libraryFilter = 'all';
+    let modalNoteType = 'bible';
+
+    // DOM refs
+    const activeDateInput = document.getElementById('activeDateInput');
+    const activeWeekdayLabel = document.getElementById('activeWeekdayLabel');
+    const entrySummary = document.getElementById('entrySummary');
+    const entryBody = document.getElementById('entryBody');
+    const entryTags = document.getElementById('entryTags');
+    const deleteEntryBtn = document.getElementById('deleteEntryBtn');
+    const saveStatusBadge = document.getElementById('saveStatusBadge');
+    const todayNotesList = document.getElementById('todayNotesList');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-[#57534E]');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-[#57534E]');
+        }
+      });
+      document.getElementById('view-today').classList.toggle('hidden', tab !== 'today');
+      document.getElementById('view-archive').classList.toggle('hidden', tab !== 'archive');
+      document.getElementById('view-library').classList.toggle('hidden', tab !== 'library');
+
+      if (tab === 'today') renderTodayView();
+      if (tab === 'archive') renderArchiveView();
+      if (tab === 'library') renderLibraryView();
+      lucide.createIcons();
+    }
+
+    function renderMoodButtons() {
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        if (btn.dataset.mood === selectedMood) {
+          btn.classList.add('bg-[#2B2623]', 'text-[#FAF8F5]', 'border-[#2B2623]');
+        } else {
+          btn.classList.remove('bg-[#2B2623]', 'text-[#FAF8F5]', 'border-[#2B2623]');
+        }
+      });
+    }
+
+    function renderTodayView() {
+      activeDateInput.value = activeDate;
+      activeWeekdayLabel.textContent = getWeekdayKo(activeDate);
+
+      const entry = state.entries.find(e => e.date === activeDate);
+      if (entry) {
+        selectedMood = entry.mood || '평온';
+        entrySummary.value = entry.summary || '';
+        entryBody.value = entry.body || '';
+        entryTags.value = (entry.tags || []).join(', ');
+        deleteEntryBtn.classList.remove('hidden');
+      } else {
+        selectedMood = '평온';
+        entrySummary.value = '';
+        entryBody.value = '';
+        entryTags.value = '';
+        deleteEntryBtn.classList.add('hidden');
+      }
+      renderMoodButtons();
+      renderTodayNotes();
+    }
+
+    function renderTodayNotes() {
+      const notes = state.notes.filter(n => n.date === activeDate);
+      if (notes.length === 0) {
+        todayNotesList.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl border border-dashed border-[#E8E2D9] text-xs text-[#78716C]">
+            이 날 기록된 책 문장이나 성경 구절이 아직 없습니다. 위 버튼으로 추가해 보세요.
+          </div>
+        `;
+        return;
+      }
+
+      todayNotesList.innerHTML = notes.map(n => renderNoteCardHtml(n, false)).join('');
+      attachNoteCardListeners(todayNotesList);
+      lucide.createIcons();
+    }
+
+    function renderNoteCardHtml(note, showDateLink) {
+      const isBible = note.type === 'bible';
+      const badgeClass = isBible
+        ? 'bg-[#EEF4F0] text-[#3D6349]'
+        : 'bg-[#F9F1EC] text-[#A85D34]';
+      const typeLabel = isBible ? '성경 구절' : '읽은 책';
+
+      return `
+        <div class="bg-[#FAF8F5] border border-[#E8E2D9] rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${badgeClass}">${typeLabel}</span>
+                <span class="text-xs font-bold text-[#2B2623]">${escapeHtml(note.source)}</span>
+                ${note.sub ? `<span class="text-[11px] text-[#78716C]">· ${escapeHtml(note.sub)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-edit-note="${note.id}" class="p-1 rounded hover:bg-white text-[#78716C] hover:text-[#2B2623]" title="수정">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-del-note="${note.id}" class="p-1 rounded hover:bg-white text-[#78716C] hover:text-red-600" title="삭제">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <blockquote class="serif-quote text-sm leading-relaxed text-[#2B2623] pl-3 border-l-2 ${isBible ? 'border-[#3D6349]' : 'border-[#A85D34]'}">
+              “${escapeHtml(note.quote)}”
+            </blockquote>
+            ${note.reflection ? `<p class="text-xs text-[#57534E] leading-relaxed">${escapeHtml(note.reflection)}</p>` : ''}
+          </div>
+          ${showDateLink ? `
+            <div class="pt-2 border-t border-[#E8E2D9]/70 flex items-center justify-between text-[11px] text-[#78716C]">
+              <button type="button" data-jump-date="${note.date}" class="hover:text-[#2B2623] hover:underline flex items-center gap-1">
+                <i data-lucide="calendar" class="w-3 h-3"></i>
+                <span>${note.date} (${getWeekdayKo(note.date)})</span>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function attachNoteCardListeners(container) {
+      container.querySelectorAll('[data-edit-note]').forEach(btn => {
+        btn.addEventListener('click', () => openNoteModal(null, btn.dataset.editNote));
+      });
+      container.querySelectorAll('[data-del-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.delNote;
+          state.notes = state.notes.filter(n => n.id !== targetId);
+          saveState(state);
+          deleteNoteFromSupabase(targetId);
+          if (activeTab === 'today') renderTodayNotes();
+          if (activeTab === 'library') renderLibraryView();
+          if (activeTab === 'archive') renderArchiveView();
+          showToast('메모를 삭제했습니다.');
+        });
+      });
+      container.querySelectorAll('[data-jump-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeDate = btn.dataset.jumpDate;
+          switchTab('today');
+        });
+      });
+    }
+
+    function saveCurrentEntry() {
+      const summary = entrySummary.value.trim();
+      const body = entryBody.value.trim();
+      const tags = entryTags.value
+        .split(',')
+        .map(t => t.trim().replace(/^#/, ''))
+        .filter(Boolean);
+
+      if (!summary && !body) {
+        showToast('오늘의 한 줄이나 회고 내용을 입력해 주세요.');
+        return;
+      }
+
+      const existingIdx = state.entries.findIndex(e => e.date === activeDate);
+      const entryObj = {
+        id: 'e-' + activeDate,
+        date: activeDate,
+        mood: selectedMood,
+        summary: summary || body.slice(0, 30),
+        body,
+        tags
+      };
+
+      if (existingIdx >= 0) {
+        state.entries[existingIdx] = entryObj;
+      } else {
+        state.entries.push(entryObj);
+      }
+
+      saveState(state);
+      syncEntryToSupabase(entryObj);
+      deleteEntryBtn.classList.remove('hidden');
+      saveStatusBadge.classList.remove('hidden');
+      clearTimeout(saveStatusBadge._timer);
+      saveStatusBadge._timer = setTimeout(() => saveStatusBadge.classList.add('hidden'), 2000);
+      showToast('오늘의 일기를 저장했습니다.');
+    }
+
+    function renderArchiveView() {
+      document.getElementById('statTotalEntries').textContent = state.entries.length;
+      document.getElementById('statTotalBible').textContent = state.notes.filter(n => n.type === 'bible').length;
+      document.getElementById('statTotalBooks').textContent = state.notes.filter(n => n.type === 'book').length;
+
+      const q = document.getElementById('archiveSearchInput').value.trim().toLowerCase();
+      const moodFilter = document.getElementById('archiveMoodFilter').value;
+
+      const sorted = [...state.entries]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .filter(e => {
+          if (moodFilter !== 'all' && e.mood !== moodFilter) return false;
+          if (!q) return true;
+          const hay = [e.summary, e.body, ...(e.tags || [])].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+      const listEl = document.getElementById('archiveList');
+      if (sorted.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white border border-[#E8E2D9] rounded-2xl p-8 text-center text-sm text-[#78716C]">
+            조건에 맞는 일기 기록이 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(e => {
+        const dayNotes = state.notes.filter(n => n.date === e.date);
+        const bibleCnt = dayNotes.filter(n => n.type === 'bible').length;
+        const bookCnt = dayNotes.filter(n => n.type === 'book').length;
+
+        return `
+          <article class="bg-white border border-[#E8E2D9] rounded-2xl p-4 sm:p-5 card-shadow hover:border-[#C9BFAF] transition cursor-pointer" data-open-entry="${e.date}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-[#2B2623]">${e.date}</span>
+                <span class="text-xs text-[#78716C]">${getWeekdayKo(e.date)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E8E2D9]">${escapeHtml(e.mood)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                ${bibleCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#EEF4F0] text-[#3D6349]">말씀 ${bibleCnt}</span>` : ''}
+                ${bookCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#F9F1EC] text-[#A85D34]">책 ${bookCnt}</span>` : ''}
+              </div>
+            </div>
+            <h3 class="text-sm sm:text-base font-bold mb-1">${escapeHtml(e.summary)}</h3>
+            <p class="text-xs sm:text-sm text-[#57534E] line-clamp-2 leading-relaxed">${escapeHtml(e.body)}</p>
+            ${e.tags && e.tags.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                ${e.tags.map(t => `<span class="text-[11px] text-[#78716C] bg-[#FAF8F5] px-2 py-0.5 rounded-md">#${escapeHtml(t)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-open-entry]').forEach(card => {
+        card.addEventListener('click', () => {
+          activeDate = card.dataset.openEntry;
+          switchTab('today');
+        });
+      });
+    }
+
+    function renderLibraryView() {
+      const q = document.getElementById('librarySearchInput').value.trim().toLowerCase();
+      const filtered = [...state.notes]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .filter(n => {
+          if (libraryFilter !== 'all' && n.type !== libraryFilter) return false;
+          if (!q) return true;
+          const hay = [n.source, n.sub, n.quote, n.reflection].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+      const listEl = document.getElementById('libraryList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="md:col-span-2 bg-white border border-[#E8E2D9] rounded-2xl p-8 text-center text-sm text-[#78716C]">
+            저장된 책 메모나 성경 구절이 없습니다.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(n => renderNoteCardHtml(n, true)).join('');
+      attachNoteCardListeners(listEl);
+      lucide.createIcons();
+    }
+
+    // Note Modal Logic
+    const noteModal = document.getElementById('noteModal');
+    const noteEditId = document.getElementById('noteEditId');
+    const noteSource = document.getElementById('noteSource');
+    const noteSub = document.getElementById('noteSub');
+    const noteDate = document.getElementById('noteDate');
+    const noteQuote = document.getElementById('noteQuote');
+    const noteReflection = document.getElementById('noteReflection');
+
+    function setModalType(type) {
+      modalNoteType = type;
+      const bibleBtn = document.getElementById('typeBibleBtn');
+      const bookBtn = document.getElementById('typeBookBtn');
+      const sourceLabel = document.getElementById('noteSourceLabel');
+      const subLabel = document.getElementById('noteSubLabel');
+      const quoteLabel = document.getElementById('noteQuoteLabel');
+
+      if (type === 'bible') {
+        bibleBtn.className = 'py-2 rounded-xl text-xs font-semibold border border-[#3D6349] bg-[#EEF4F0] text-[#3D6349] transition';
+        bookBtn.className = 'py-2 rounded-xl text-xs font-semibold border border-[#E8E2D9] text-[#78716C] transition';
+        sourceLabel.textContent = '성경 위치 (장:절)';
+        noteSource.placeholder = '예: 시편 23:1-3';
+        subLabel.textContent = '번역본 (선택)';
+        noteSub.placeholder = '예: 개역개정 / 새번역';
+        quoteLabel.textContent = '성경 구절 본문';
+      } else {
+        bookBtn.className = 'py-2 rounded-xl text-xs font-semibold border border-[#A85D34] bg-[#F9F1EC] text-[#A85D34] transition';
+        bibleBtn.className = 'py-2 rounded-xl text-xs font-semibold border border-[#E8E2D9] text-[#78716C] transition';
+        sourceLabel.textContent = '책 제목';
+        noteSource.placeholder = '예: 아주 작은 습관의 힘';
+        subLabel.textContent = '저자 · 페이지 (선택)';
+        noteSub.placeholder = '예: 제임스 클리어 · p.48';
+        quoteLabel.textContent = '인상 깊은 문장';
+      }
+    }
+
+    function openNoteModal(defaultType, editId) {
+      if (editId) {
+        const existing = state.notes.find(n => n.id === editId);
+        if (!existing) return;
+        document.getElementById('noteModalTitle').textContent = '메모 수정';
+        noteEditId.value = existing.id;
+        setModalType(existing.type);
+        noteSource.value = existing.source;
+        noteSub.value = existing.sub || '';
+        noteDate.value = existing.date;
+        noteQuote.value = existing.quote;
+        noteReflection.value = existing.reflection || '';
+      } else {
+        document.getElementById('noteModalTitle').textContent = defaultType === 'bible' ? '성경 구절 메모 추가' : '읽은 책 메모 추가';
+        noteEditId.value = '';
+        setModalType(defaultType || 'bible');
+        noteSource.value = '';
+        noteSub.value = '';
+        noteDate.value = activeTab === 'today' ? activeDate : getLocalTodayStr();
+        noteQuote.value = '';
+        noteReflection.value = '';
+      }
+      noteModal.classList.remove('hidden');
+      noteModal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeNoteModal() {
+      noteModal.classList.add('hidden');
+      noteModal.classList.remove('flex');
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      activeDate = shiftDateStr(activeDate, -1);
+      renderTodayView();
+    });
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      activeDate = shiftDateStr(activeDate, 1);
+      renderTodayView();
+    });
+    document.getElementById('goTodayBtn').addEventListener('click', () => {
+      activeDate = getLocalTodayStr();
+      renderTodayView();
+    });
+    activeDateInput.addEventListener('change', () => {
+      if (activeDateInput.value) {
+        activeDate = activeDateInput.value;
+        renderTodayView();
+      }
+    });
+
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedMood = btn.dataset.mood;
+        renderMoodButtons();
+      });
+    });
+
+    document.getElementById('saveEntryBtn').addEventListener('click', saveCurrentEntry);
+    document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+      const deletedDate = activeDate;
+      state.entries = state.entries.filter(e => e.date !== deletedDate);
+      saveState(state);
+      deleteEntryFromSupabase(deletedDate);
+      renderTodayView();
+      showToast('해당 날짜의 일기를 삭제했습니다.');
+    });
+
+    document.getElementById('addBibleNoteBtn').addEventListener('click', () => openNoteModal('bible'));
+    document.getElementById('addBookNoteBtn').addEventListener('click', () => openNoteModal('book'));
+    document.getElementById('libAddBibleBtn').addEventListener('click', () => openNoteModal('bible'));
+    document.getElementById('libAddBookBtn').addEventListener('click', () => openNoteModal('book'));
+    document.getElementById('typeBibleBtn').addEventListener('click', () => setModalType('bible'));
+    document.getElementById('typeBookBtn').addEventListener('click', () => setModalType('book'));
+    document.getElementById('closeNoteModalBtn').addEventListener('click', closeNoteModal);
+    document.getElementById('cancelNoteBtn').addEventListener('click', closeNoteModal);
+
+    document.getElementById('noteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = noteEditId.value;
+      const payload = {
+        id: editId || ('n-' + Date.now()),
+        type: modalNoteType,
+        source: noteSource.value.trim(),
+        sub: noteSub.value.trim(),
+        date: noteDate.value || activeDate,
+        quote: noteQuote.value.trim(),
+        reflection: noteReflection.value.trim()
+      };
+
+      if (editId) {
+        const idx = state.notes.findIndex(n => n.id === editId);
+        if (idx >= 0) state.notes[idx] = payload;
+      } else {
+        state.notes.push(payload);
+      }
+
+      saveState(state);
+      syncNoteToSupabase(payload);
+      closeNoteModal();
+      if (activeTab === 'today') renderTodayNotes();
+      if (activeTab === 'library') renderLibraryView();
+      if (activeTab === 'archive') renderArchiveView();
+      showToast(editId ? '메모를 수정했습니다.' : '새 메모를 저장했습니다.');
+    });
+
+    document.getElementById('archiveSearchInput').addEventListener('input', renderArchiveView);
+    document.getElementById('archiveMoodFilter').addEventListener('change', renderArchiveView);
+    document.getElementById('librarySearchInput').addEventListener('input', renderLibraryView);
+
+    document.querySelectorAll('.lib-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        libraryFilter = btn.dataset.libfilter;
+        document.querySelectorAll('.lib-filter-btn').forEach(b => {
+          if (b.dataset.libfilter === libraryFilter) {
+            b.classList.add('tab-active');
+            b.classList.remove('text-[#57534E]');
+          } else {
+            b.classList.remove('tab-active');
+            b.classList.add('text-[#57534E]');
+          }
+        });
+        renderLibraryView();
+      });
+    });
+
+    // Backup Modal Logic
+    const backupModal = document.getElementById('backupModal');
+    document.getElementById('openBackupBtn').addEventListener('click', () => {
+      document.getElementById('confirmClearBox').classList.add('hidden');
+      backupModal.classList.remove('hidden');
+      backupModal.classList.add('flex');
+    });
+    document.getElementById('closeBackupModalBtn').addEventListener('click', () => {
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `yeobaek_backup_${getLocalTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일을 다운로드했습니다.');
+    });
+
+    document.getElementById('exportMdBtn').addEventListener('click', () => {
+      const dates = Array.from(new Set([
+        ...state.entries.map(e => e.date),
+        ...state.notes.map(n => n.date)
+      ])).sort((a, b) => b.localeCompare(a));
+
+      let md = `# 여백 일기 백업 (${getLocalTodayStr()})\n\n`;
+      dates.forEach(dt => {
+        md += `## ${dt} (${getWeekdayKo(dt)})\n\n`;
+        const e = state.entries.find(item => item.date === dt);
+        if (e) {
+          md += `**기분:** ${e.mood}  \n**한 줄 요약:** ${e.summary}\n\n${e.body}\n\n`;
+          if (e.tags && e.tags.length) md += `태그: ${e.tags.map(t => '#' + t).join(' ')}\n\n`;
+        }
+        const dayNotes = state.notes.filter(n => n.date === dt);
+        dayNotes.forEach(n => {
+          const label = n.type === 'bible' ? '성경 구절' : '읽은 책';
+          md += `### [${label}] ${n.source}${n.sub ? ` (${n.sub})` : ''}\n> ${n.quote}\n\n`;
+          if (n.reflection) md += `${n.reflection}\n\n`;
+        });
+        md += `---\n\n`;
+      });
+
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `yeobaek_diary_${getLocalTodayStr()}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('마크다운(.md) 파일을 다운로드했습니다.');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.notes)) {
+            state = parsed;
+            saveState(state);
+            backupModal.classList.add('hidden');
+            backupModal.classList.remove('flex');
+            switchTab(activeTab);
+            showToast('백업 데이터를 불러왔습니다.');
+          } else {
+            showToast('올바른 백업 파일 형식이 아닙니다.');
+          }
+        } catch (err) {
+          showToast('파일을 읽는 중 오류가 발생했습니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('restoreSampleBtn').addEventListener('click', () => {
+      state = createSampleData();
+      saveState(state);
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+      switchTab(activeTab);
+      showToast('샘플 데이터를 채웠습니다.');
+    });
+
+    document.getElementById('askClearAllBtn').addEventListener('click', () => {
+      document.getElementById('confirmClearBox').classList.remove('hidden');
+    });
+    document.getElementById('cancelClearBtn').addEventListener('click', () => {
+      document.getElementById('confirmClearBox').classList.add('hidden');
+    });
+    document.getElementById('confirmClearBtn').addEventListener('click', () => {
+      state = { entries: [], notes: [] };
+      saveState(state);
+      backupModal.classList.add('hidden');
+      backupModal.classList.remove('flex');
+      switchTab(activeTab);
+      showToast('모든 데이터를 초기화했습니다.');
+    });
+
+    // Google Drive API Integration (GIS + Drive v3 appDataFolder)
+    const GDRIVE_CLIENT_KEY = 'yeobaek_google_client_id';
+    const DEFAULT_GOOGLE_CLIENT_ID = '';
+    const DRIVE_BACKUP_FILENAME = 'yeobaek_diary_backup.json';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+
+    let gdriveAccessToken = null;
+    let gdriveTokenClient = null;
+    const googleClientIdInput = document.getElementById('googleClientIdInput');
+    const gdriveStatusBadge = document.getElementById('gdriveStatusBadge');
+    const gdriveSyncNote = document.getElementById('gdriveSyncNote');
+
+    try {
+      googleClientIdInput.value = localStorage.getItem(GDRIVE_CLIENT_KEY) || DEFAULT_GOOGLE_CLIENT_ID;
+    } catch (e) {
+      googleClientIdInput.value = DEFAULT_GOOGLE_CLIENT_ID;
+    }
+
+    googleClientIdInput.addEventListener('change', () => {
+      try {
+        localStorage.setItem(GDRIVE_CLIENT_KEY, googleClientIdInput.value.trim());
+      } catch (e) {}
+      gdriveTokenClient = null;
+    });
+
+    function setDriveStatus(connected, text) {
+      gdriveStatusBadge.textContent = text;
+      if (connected) {
+        gdriveStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EEF4F0] text-[#3D6349] font-medium';
+      } else {
+        gdriveStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EFEBE4] text-[#57534E]';
+      }
+    }
+
+    function requestDriveToken(onSuccess) {
+      const clientId = googleClientIdInput.value.trim();
+      if (!clientId) {
+        showToast('먼저 Google OAuth 클라이언트 ID를 입력해 주세요.');
+        googleClientIdInput.focus();
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google 로그인 스크립트를 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+        return;
+      }
+      try {
+        localStorage.setItem(GDRIVE_CLIENT_KEY, clientId);
+      } catch (e) {}
+
+      try {
+        gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: DRIVE_SCOPE,
+          callback: (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              gdriveAccessToken = tokenResponse.access_token;
+              setDriveStatus(true, 'Google 연결됨');
+              if (typeof onSuccess === 'function') {
+                onSuccess();
+              } else {
+                showToast('Google 계정이 연결되었습니다.');
+              }
+            } else {
+              showToast('Google 로그인에 실패했습니다.');
+            }
+          },
+          error_callback: () => {
+            showToast('로그인이 취소되었거나 현재 주소가 승인되지 않았습니다.');
+          }
+        });
+        gdriveTokenClient.requestAccessToken({ prompt: gdriveAccessToken ? '' : 'consent' });
+      } catch (err) {
+        showToast('Google 인증 초기화 중 오류가 발생했습니다.');
+      }
+    }
+
+    async function findDriveBackupFileId() {
+      const q = encodeURIComponent(`name='${DRIVE_BACKUP_FILENAME}' and trashed=false`);
+      const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+      });
+      if (!res.ok) throw new Error('Drive search failed: ' + res.status);
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0] : null;
+    }
+
+    async function saveToGoogleDrive() {
+      if (!gdriveAccessToken) {
+        requestDriveToken(saveToGoogleDrive);
+        return;
+      }
+      try {
+        gdriveSyncNote.textContent = '구글 드라이브에 저장하는 중...';
+        const existing = await findDriveBackupFileId();
+        const jsonBody = JSON.stringify(state, null, 2);
+
+        if (existing) {
+          const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${gdriveAccessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: jsonBody
+          });
+          if (!res.ok) throw new Error('Drive update failed: ' + res.status);
+        } else {
+          const metadata = { name: DRIVE_BACKUP_FILENAME, parents: ['appDataFolder'] };
+          const boundary = 'yeobaek_boundary_' + Date.now();
+          const multipartBody =
+            `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+` +
+            JSON.stringify(metadata) +
+            `
+--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+` +
+            jsonBody +
+            `
+--${boundary}--`;
+
+          const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${gdriveAccessToken}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body: multipartBody
+          });
+          if (!res.ok) throw new Error('Drive create failed: ' + res.status);
+        }
+
+        const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        gdriveSyncNote.textContent = `마지막 드라이브 저장: ${nowTime}`;
+        showToast('구글 드라이브에 안전하게 저장했습니다.');
+      } catch (err) {
+        gdriveSyncNote.textContent = '저장 중 오류가 발생했습니다. 다시 로그인해 주세요.';
+        gdriveAccessToken = null;
+        setDriveStatus(false, '연결 필요');
+        showToast('드라이브 저장에 실패했습니다.');
+      }
+    }
+
+    async function loadFromGoogleDrive() {
+      if (!gdriveAccessToken) {
+        requestDriveToken(loadFromGoogleDrive);
+        return;
+      }
+      try {
+        gdriveSyncNote.textContent = '구글 드라이브에서 찾는 중...';
+        const existing = await findDriveBackupFileId();
+        if (!existing) {
+          gdriveSyncNote.textContent = '드라이브에 저장된 백업 파일이 아직 없습니다.';
+          showToast('드라이브에 저장된 기록이 없습니다.');
+          return;
+        }
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error('Drive download failed: ' + res.status);
+        const parsed = await res.json();
+        if (parsed && Array.isArray(parsed.entries) && Array.isArray(parsed.notes)) {
+          state = parsed;
+          saveState(state);
+          switchTab(activeTab);
+          const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+          gdriveSyncNote.textContent = `드라이브에서 불러옴 (${nowTime})`;
+          showToast('구글 드라이브에서 일기를 불러왔습니다.');
+        } else {
+          showToast('드라이브 파일 형식이 올바르지 않습니다.');
+        }
+      } catch (err) {
+        gdriveSyncNote.textContent = '불러오기 중 오류가 발생했습니다. 다시 로그인해 주세요.';
+        gdriveAccessToken = null;
+        setDriveStatus(false, '연결 필요');
+        showToast('드라이브 불러오기에 실패했습니다.');
+      }
+    }
+
+    document.getElementById('gdriveSignInBtn').addEventListener('click', () => requestDriveToken(null));
+    document.getElementById('gdriveSaveBtn').addEventListener('click', saveToGoogleDrive);
+    document.getElementById('gdriveLoadBtn').addEventListener('click', loadFromGoogleDrive);
+
+    // Supabase Auth + Realtime Sync
+    const SUPA_URL_KEY = 'yeobaek_supabase_url';
+    const SUPA_KEY_KEY = 'yeobaek_supabase_anon_key';
+    const DEFAULT_SUPABASE_URL = '';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
+
+    let supaClient = null;
+    let supaUser = null;
+    let supaChannel = null;
+
+    const supaUrlInput = document.getElementById('supaUrlInput');
+    const supaKeyInput = document.getElementById('supaKeyInput');
+    const supaEmailInput = document.getElementById('supaEmailInput');
+    const supaPasswordInput = document.getElementById('supaPasswordInput');
+    const supaStatusBadge = document.getElementById('supaStatusBadge');
+    const supaSyncNote = document.getElementById('supaSyncNote');
+    const supaAuthForm = document.getElementById('supaAuthForm');
+    const supaConnectedPanel = document.getElementById('supaConnectedPanel');
+    const supaUserEmail = document.getElementById('supaUserEmail');
+    const headerSyncDot = document.getElementById('headerSyncDot');
+
+    try {
+      supaUrlInput.value = localStorage.getItem(SUPA_URL_KEY) || DEFAULT_SUPABASE_URL;
+      supaKeyInput.value = localStorage.getItem(SUPA_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY;
+    } catch (e) {}
+
+    function setSupaUI(connected, emailText) {
+      if (connected) {
+        supaStatusBadge.textContent = '실시간 동기화 중';
+        supaStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EEF4F0] text-[#3D6349] font-medium';
+        supaAuthForm.classList.add('hidden');
+        supaConnectedPanel.classList.remove('hidden');
+        supaUserEmail.textContent = emailText || '';
+        headerSyncDot.classList.remove('hidden', 'bg-stone-300');
+        headerSyncDot.classList.add('bg-[#3D6349]');
+      } else {
+        supaStatusBadge.textContent = '연결 안 됨';
+        supaStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EFEBE4] text-[#57534E]';
+        supaAuthForm.classList.remove('hidden');
+        supaConnectedPanel.classList.add('hidden');
+        supaUserEmail.textContent = '';
+        headerSyncDot.classList.add('hidden');
+      }
+    }
+
+    function initSupabaseClient() {
+      const url = supaUrlInput.value.trim();
+      const key = supaKeyInput.value.trim();
+      if (!url || !key) return null;
+      if (!window.supabase || !window.supabase.createClient) {
+        showToast('Supabase 라이브러리를 불러오지 못했습니다.');
+        return null;
+      }
+      try {
+        localStorage.setItem(SUPA_URL_KEY, url);
+        localStorage.setItem(SUPA_KEY_KEY, key);
+      } catch (e) {}
+      try {
+        supaClient = window.supabase.createClient(url, key);
+        return supaClient;
+      } catch (err) {
+        showToast('Supabase URL 또는 Key 형식이 올바르지 않습니다.');
+        return null;
+      }
+    }
+
+    async function pullFromSupabase(showNotice) {
+      if (!supaClient || !supaUser) return;
+      try {
+        const [{ data: eData, error: eErr }, { data: nData, error: nErr }] = await Promise.all([
+          supaClient.from('diary_entries').select('*').eq('user_id', supaUser.id),
+          supaClient.from('diary_notes').select('*').eq('user_id', supaUser.id)
+        ]);
+        if (eErr || nErr) throw (eErr || nErr);
+
+        state = {
+          entries: (eData || []).map(r => ({
+            id: r.id,
+            date: r.date,
+            mood: r.mood || '평온',
+            summary: r.summary || '',
+            body: r.body || '',
+            tags: Array.isArray(r.tags) ? r.tags : []
+          })),
+          notes: (nData || []).map(r => ({
+            id: r.id,
+            type: r.type,
+            date: r.date,
+            source: r.source,
+            sub: r.sub || '',
+            quote: r.quote,
+            reflection: r.reflection || ''
+          }))
+        };
+        saveState(state);
+        switchTab(activeTab);
+        supaSyncNote.textContent = `동기화 완료 (${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })})`;
+        if (showNotice) showToast('클라우드에서 최신 기록을 불러왔습니다.');
+      } catch (err) {
+        supaSyncNote.textContent = '데이터를 불러오는 중 오류가 발생했습니다. 테이블 설정을 확인하세요.';
+      }
+    }
+
+    async function pushAllToSupabase() {
+      if (!supaClient || !supaUser) return;
+      try {
+        supaSyncNote.textContent = '모든 기록을 클라우드로 올리는 중...';
+        if (state.entries.length > 0) {
+          const entryRows = state.entries.map(e => ({
+            id: e.id,
+            user_id: supaUser.id,
+            date: e.date,
+            mood: e.mood,
+            summary: e.summary,
+            body: e.body,
+            tags: e.tags || []
+          }));
+          const { error } = await supaClient.from('diary_entries').upsert(entryRows, { onConflict: 'id' });
+          if (error) throw error;
+        }
+        if (state.notes.length > 0) {
+          const noteRows = state.notes.map(n => ({
+            id: n.id,
+            user_id: supaUser.id,
+            type: n.type,
+            date: n.date,
+            source: n.source,
+            sub: n.sub || '',
+            quote: n.quote,
+            reflection: n.reflection || ''
+          }));
+          const { error } = await supaClient.from('diary_notes').upsert(noteRows, { onConflict: 'id' });
+          if (error) throw error;
+        }
+        supaSyncNote.textContent = `전체 업로드 완료 (${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })})`;
+        showToast('현재 기기의 모든 기록을 클라우드에 올렸습니다.');
+      } catch (err) {
+        supaSyncNote.textContent = '업로드 실패: ' + (err.message || '권한을 확인하세요.');
+        showToast('클라우드 업로드에 실패했습니다.');
+      }
+    }
+
+    async function syncEntryToSupabase(entryObj) {
+      if (!supaClient || !supaUser) return;
+      try {
+        await supaClient.from('diary_entries').upsert({
+          id: entryObj.id,
+          user_id: supaUser.id,
+          date: entryObj.date,
+          mood: entryObj.mood,
+          summary: entryObj.summary,
+          body: entryObj.body,
+          tags: entryObj.tags || []
+        }, { onConflict: 'id' });
+      } catch (e) {}
+    }
+
+    async function deleteEntryFromSupabase(dateStr) {
+      if (!supaClient || !supaUser) return;
+      try {
+        await supaClient.from('diary_entries').delete().eq('user_id', supaUser.id).eq('date', dateStr);
+      } catch (e) {}
+    }
+
+    async function syncNoteToSupabase(noteObj) {
+      if (!supaClient || !supaUser) return;
+      try {
+        await supaClient.from('diary_notes').upsert({
+          id: noteObj.id,
+          user_id: supaUser.id,
+          type: noteObj.type,
+          date: noteObj.date,
+          source: noteObj.source,
+          sub: noteObj.sub || '',
+          quote: noteObj.quote,
+          reflection: noteObj.reflection || ''
+        }, { onConflict: 'id' });
+      } catch (e) {}
+    }
+
+    async function deleteNoteFromSupabase(noteId) {
+      if (!supaClient || !supaUser) return;
+      try {
+        await supaClient.from('diary_notes').delete().eq('user_id', supaUser.id).eq('id', noteId);
+      } catch (e) {}
+    }
+
+    function subscribeSupabaseRealtime() {
+      if (!supaClient || !supaUser) return;
+      if (supaChannel) {
+        supaClient.removeChannel(supaChannel);
+      }
+      supaChannel = supaClient
+        .channel('yeobaek-realtime-' + supaUser.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'diary_entries', filter: `user_id=eq.${supaUser.id}` }, () => {
+          pullFromSupabase(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'diary_notes', filter: `user_id=eq.${supaUser.id}` }, () => {
+          pullFromSupabase(false);
+        })
+        .subscribe();
+    }
+
+    async function handleSupaAuth(isSignUp) {
+      const client = initSupabaseClient();
+      if (!client) {
+        showToast('Supabase URL과 Anon Key를 먼저 입력해 주세요.');
+        return;
+      }
+      const email = supaEmailInput.value.trim();
+      const password = supaPasswordInput.value;
+      if (!email || password.length < 6) {
+        showToast('이메일과 6자 이상의 비밀번호를 입력해 주세요.');
+        return;
+      }
+      try {
+        supaSyncNote.textContent = isSignUp ? '회원가입 중...' : '로그인 중...';
+        const res = isSignUp
+          ? await client.auth.signUp({ email, password })
+          : await client.auth.signInWithPassword({ email, password });
+        if (res.error) throw res.error;
+        if (isSignUp && !res.data.session) {
+          supaSyncNote.textContent = '가입 확인 메일을 보냈습니다. 이메일 인증 후 로그인해 주세요.';
+          showToast('이메일 인증 링크를 확인해 주세요.');
+          return;
+        }
+        supaUser = res.data.user;
+        setSupaUI(true, supaUser.email);
+        await pullFromSupabase(false);
+        subscribeSupabaseRealtime();
+        showToast('Supabase에 로그인되었습니다.');
+      } catch (err) {
+        supaSyncNote.textContent = err.message || '인증에 실패했습니다.';
+        showToast('로그인/회원가입에 실패했습니다.');
+      }
+    }
+
+    document.getElementById('supaSignInBtn').addEventListener('click', () => handleSupaAuth(false));
+    document.getElementById('supaSignUpBtn').addEventListener('click', () => handleSupaAuth(true));
+    document.getElementById('supaSignOutBtn').addEventListener('click', async () => {
+      if (supaClient) {
+        try {
+          if (supaChannel) supaClient.removeChannel(supaChannel);
+          await supaClient.auth.signOut();
+        } catch (e) {}
+      }
+      supaUser = null;
+      supaChannel = null;
+      setSupaUI(false);
+      supaSyncNote.textContent = '로그아웃되었습니다.';
+      showToast('로그아웃했습니다.');
+    });
+    document.getElementById('supaPushAllBtn').addEventListener('click', pushAllToSupabase);
+    document.getElementById('supaPullAllBtn').addEventListener('click', () => pullFromSupabase(true));
+
+    // Auto-restore Supabase session if saved
+    (async function restoreSupaSession() {
+      const client = initSupabaseClient();
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        if (data && data.session && data.session.user) {
+          supaUser = data.session.user;
+          setSupaUI(true, supaUser.email);
+          await pullFromSupabase(false);
+          subscribeSupabaseRealtime();
+        }
+      } catch (e) {}
+    })();
+
+    // App Lock (Password Gate on Launch)
+    const LOCK_HASH_KEY = 'yeobaek_app_lock_hash';
+    const LOCK_DISABLED_KEY = 'yeobaek_app_lock_disabled';
+
+    const appLockOverlay = document.getElementById('appLockOverlay');
+    const lockScreenTitle = document.getElementById('lockScreenTitle');
+    const lockScreenSubtitle = document.getElementById('lockScreenSubtitle');
+    const unlockForm = document.getElementById('unlockForm');
+    const setupLockForm = document.getElementById('setupLockForm');
+    const unlockPasswordInput = document.getElementById('unlockPasswordInput');
+    const unlockErrorMsg = document.getElementById('unlockErrorMsg');
+    const setupPasswordInput = document.getElementById('setupPasswordInput');
+    const setupPasswordConfirmInput = document.getElementById('setupPasswordConfirmInput');
+    const setupErrorMsg = document.getElementById('setupErrorMsg');
+    const lockAppNowBtn = document.getElementById('lockAppNowBtn');
+    const lockManageBadge = document.getElementById('lockManageBadge');
+    const changeLockPasswordInput = document.getElementById('changeLockPasswordInput');
+    const disableLockBtn = document.getElementById('disableLockBtn');
+
+    async function hashPassword(pw) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('yeobaek:' + pw));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < pw.length; i++) {
+        h ^= pw.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fb-' + (h >>> 0).toString(16);
+    }
+
+    function getStoredLockHash() {
+      try {
+        return localStorage.getItem(LOCK_HASH_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function isLockDisabled() {
+      try {
+        return localStorage.getItem(LOCK_DISABLED_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function updateLockManageUI() {
+      const hasHash = Boolean(getStoredLockHash()) && !isLockDisabled();
+      if (hasHash) {
+        lockManageBadge.textContent = '잠금 켜짐';
+        lockManageBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EEF4F0] text-[#3D6349]';
+        lockAppNowBtn.classList.remove('hidden');
+        lockAppNowBtn.classList.add('flex');
+        disableLockBtn.classList.remove('hidden');
+      } else {
+        lockManageBadge.textContent = '잠금 꺼짐';
+        lockManageBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-[#EFEBE4] text-[#57534E]';
+        lockAppNowBtn.classList.add('hidden');
+        lockAppNowBtn.classList.remove('flex');
+        disableLockBtn.classList.add('hidden');
+      }
+    }
+
+    function showLockScreen() {
+      const storedHash = getStoredLockHash();
+      if (isLockDisabled()) {
+        appLockOverlay.classList.add('hidden');
+        updateLockManageUI();
+        return;
+      }
+      appLockOverlay.classList.remove('hidden');
+      if (!storedHash) {
+        lockScreenTitle.textContent = '여백 비밀번호 설정';
+        lockScreenSubtitle.textContent = '앱을 실행할 때 사용할 비밀번호를 정해 주세요.';
+        unlockForm.classList.add('hidden');
+        setupLockForm.classList.remove('hidden');
+        setupErrorMsg.classList.add('hidden');
+        setupPasswordInput.value = '';
+        setupPasswordConfirmInput.value = '';
+      } else {
+        lockScreenTitle.textContent = '여백 잠금 해제';
+        lockScreenSubtitle.textContent = '일기를 열려면 비밀번호를 입력해 주세요.';
+        setupLockForm.classList.add('hidden');
+        unlockForm.classList.remove('hidden');
+        unlockErrorMsg.classList.add('hidden');
+        unlockPasswordInput.value = '';
+        setTimeout(() => unlockPasswordInput.focus(), 50);
+      }
+      updateLockManageUI();
+    }
+
+    unlockForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = unlockPasswordInput.value;
+      const storedHash = getStoredLockHash();
+      const enteredHash = await hashPassword(pw);
+      if (enteredHash === storedHash) {
+        appLockOverlay.classList.add('hidden');
+        unlockPasswordInput.value = '';
+        unlockErrorMsg.classList.add('hidden');
+      } else {
+        unlockErrorMsg.textContent = '비밀번호가 일치하지 않습니다.';
+        unlockErrorMsg.classList.remove('hidden');
+        unlockPasswordInput.select();
+      }
+    });
+
+    setupLockForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = setupPasswordInput.value;
+      const pw2 = setupPasswordConfirmInput.value;
+      if (pw.length < 4) {
+        setupErrorMsg.textContent = '비밀번호는 4자 이상 입력해 주세요.';
+        setupErrorMsg.classList.remove('hidden');
+        return;
+      }
+      if (pw !== pw2) {
+        setupErrorMsg.textContent = '두 비밀번호가 서로 다릅니다.';
+        setupErrorMsg.classList.remove('hidden');
+        return;
+      }
+      const hashed = await hashPassword(pw);
+      try {
+        localStorage.setItem(LOCK_HASH_KEY, hashed);
+        localStorage.removeItem(LOCK_DISABLED_KEY);
+      } catch (err) {}
+      appLockOverlay.classList.add('hidden');
+      updateLockManageUI();
+      showToast('앱 잠금 비밀번호가 설정되었습니다.');
+    });
+
+    lockAppNowBtn.addEventListener('click', () => {
+      showLockScreen();
+    });
+
+    document.getElementById('saveNewLockPasswordBtn').addEventListener('click', async () => {
+      const pw = changeLockPasswordInput.value;
+      if (pw.length < 4) {
+        showToast('새 비밀번호는 4자 이상 입력해 주세요.');
+        return;
+      }
+      const hashed = await hashPassword(pw);
+      try {
+        localStorage.setItem(LOCK_HASH_KEY, hashed);
+        localStorage.removeItem(LOCK_DISABLED_KEY);
+      } catch (err) {}
+      changeLockPasswordInput.value = '';
+      updateLockManageUI();
+      showToast('앱 실행 비밀번호를 변경했습니다.');
+    });
+
+    disableLockBtn.addEventListener('click', () => {
+      try {
+        localStorage.setItem(LOCK_DISABLED_KEY, '1');
+      } catch (err) {}
+      updateLockManageUI();
+      showToast('앱 실행 비밀번호 잠금을 껐습니다.');
+    });
+
+    // Init
+    renderTodayView();
+    showLockScreen();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
